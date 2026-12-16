@@ -1892,16 +1892,16 @@ const SHEET_GID = "1499191826";
 // Isi dengan nama file, URL, atau string data:image/png;base64,... gambar perangkat 3D Anda agar permanen bagi semua user.
 // Jika dibiarkan kosong (""), Anda dapat memuat atau mengganti gambar langsung dari galeri HP.
 const LCWL_DEVICE_IMAGE_SRC = "./LCWL-Device.png";
-const STORAGE_KEY_DEVICE_IMG = "lcwl_custom_device_png_v2";
+const STORAGE_KEY_DEVICE_IMG = "";
 
 const SELECTED_DEVICE_ZOOM = 19;
-const FALLBACK_ESTATE_ZOOM = 16;
+const INITIAL_MAP_ZOOM = 16;
 const MAX_MAP_ZOOM = 21;
 
 let processedTransparentAssetDataUrl = null;
 let isProcessingAsset = false;
 
-var map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true }).setView([0, 0], 3);
+var map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true }).setView([0, 0], INITIAL_MAP_ZOOM);
 
 let isFirstLoad = true;
 let isFetchingCloud = false;
@@ -1940,33 +1940,15 @@ map.getPane('userGpsPane').style.zIndex = 650;
 map.getPane('userGpsPane').style.pointerEvents = 'none';
 var userLocationLayer = L.layerGroup([], { pane: 'userGpsPane' }).addTo(map);
 
-/* PENYESUAIAN CAKUPAN PETA OTOMATIS (FIT BOUNDS / SINGLE ESTATE ZOOM 15-16 / FALLBACK 16) */
+/* PENYESUAIAN CAKUPAN PETA AWAL (ZOOM AWAL 16) */
 function sesuaikanCakupanPetaAwal(dataList, bounds) {
   if (!bounds || bounds.length === 0) return;
 
-  const uniqueEstates = [...new Set(
-    (dataList || [])
-      .map(d => (d.estate || "").toString().trim().toUpperCase())
-      .filter(e => e && e !== "-")
-  )];
-
-  const isSingleEstate = uniqueEstates.length <= 1;
-
   if (bounds.length === 1) {
-    map.setView(bounds[0], Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM));
-  } else if (isSingleEstate) {
-    map.fitBounds(bounds, {
-      padding: [60, 60],
-      maxZoom: Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM)
-    });
-    if (map.getZoom() < 15) {
-      map.setZoom(15);
-    }
+    map.setView(bounds[0], INITIAL_MAP_ZOOM);
   } else {
-    map.fitBounds(bounds, {
-      padding: [55, 55],
-      maxZoom: Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM)
-    });
+    const latLngBounds = L.latLngBounds(bounds);
+    map.setView(latLngBounds.getCenter(), INITIAL_MAP_ZOOM);
   }
 }
 
@@ -2106,7 +2088,9 @@ function handleDeviceImageSelected(event) {
       if (cleanPngUrl) {
         try {
           localStorage.removeItem('lcwl_custom_device_png');
-          localStorage.setItem(STORAGE_KEY_DEVICE_IMG, cleanPngUrl);
+          if (STORAGE_KEY_DEVICE_IMG) {
+            localStorage.setItem(STORAGE_KEY_DEVICE_IMG, cleanPngUrl);
+          }
         } catch (storageErr) {}
         if (currentCloudData) {
           tampilkanAnimasiPerangkat3D(currentCloudData);
@@ -2125,9 +2109,11 @@ function handleDeviceImageSelected(event) {
   }
   try {
     localStorage.removeItem('lcwl_custom_device_png');
-    const savedPng = localStorage.getItem(STORAGE_KEY_DEVICE_IMG);
-    if (savedPng) {
-      processedTransparentAssetDataUrl = savedPng;
+    if (STORAGE_KEY_DEVICE_IMG) {
+      const savedPng = localStorage.getItem(STORAGE_KEY_DEVICE_IMG);
+      if (savedPng) {
+        processedTransparentAssetDataUrl = savedPng;
+      }
     }
   } catch (e) {}
 })();
@@ -2196,7 +2182,7 @@ function centerToUserGps() {
       const accuracy = position.coords.accuracy;
 
       renderUserLocationMarker(lat, lng, accuracy);
-      map.setView([lat, lng], Math.min(16, MAX_MAP_ZOOM));
+      map.setView([lat, lng], INITIAL_MAP_ZOOM);
       showToast("Lokasi berhasil ditemukan");
     },
     (error) => {
@@ -2430,16 +2416,10 @@ function tutupPanelAtribut(kembalikanCakupan = true, dariPopState = false) {
   if (kembalikanCakupan && sedangTerbuka && previousMapView) {
     const viewToRestore = previousMapView;
     previousMapView = null;
-    const cappedZoom = Math.min(viewToRestore.zoom, MAX_MAP_ZOOM);
     map.flyToBounds(viewToRestore.bounds, {
       padding: [55, 55],
-      maxZoom: cappedZoom,
+      maxZoom: viewToRestore.zoom,
       duration: 0.45
-    });
-    map.once('moveend', function() {
-      if (map.getZoom() > MAX_MAP_ZOOM) {
-        map.setZoom(MAX_MAP_ZOOM);
-      }
     });
   } else if (!kembalikanCakupan) {
     previousMapView = null;
@@ -2817,7 +2797,7 @@ function bukaPanelAtribut(attr) {
   if (!panelSudahTerbuka) {
     previousMapView = {
       bounds: map.getBounds(),
-      zoom: Math.min(map.getZoom(), MAX_MAP_ZOOM)
+      zoom: map.getZoom()
     };
     if (window.history && window.history.pushState) {
       window.history.pushState({ lcwlDevicePanel: true }, "");
@@ -2838,8 +2818,7 @@ function bukaPanelAtribut(attr) {
   const lat = parseToValidCoord(attr.latitude, false);
   const lng = parseToValidCoord(attr.longitude, true);
   if (lat !== null && lng !== null) {
-    const targetZoom = Math.min(SELECTED_DEVICE_ZOOM, MAX_MAP_ZOOM);
-    map.flyTo([lat, lng], targetZoom, {
+    map.flyTo([lat, lng], SELECTED_DEVICE_ZOOM, {
       animate: true,
       duration: 0.4
     });
