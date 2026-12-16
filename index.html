@@ -858,7 +858,7 @@ body, html {
   50% { opacity: 1; transform: scale(1.06); }
 }
 @keyframes tabletGlow3D {
-  0%, 100% { opacity: 0.78; }
+  0%, 100% { opacity: 0.85; }
   50% { opacity: 1; }
 }
 @keyframes technicianInspect3D {
@@ -1266,7 +1266,7 @@ body, html {
 
     <div class="search-bar-box">
       <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="filter-search" placeholder="Telusuri perangkat, psm, estate, divisi, blok..." onkeyup="applySmartFilter()">
+      <input type="text" id="filter-search" placeholder="Telusuri perangkat, psm, estate, divisi, blok..." oninput="applySmartFilter()" onkeyup="applySmartFilter()">
     </div>
 
     <div class="status-pills-container">
@@ -1782,6 +1782,7 @@ const CUSTOM_3D_ASSET_URL = "";
 var map = L.map('map', { zoomControl: false, minZoom: 3, worldCopyJump: true }).setView([0, 0], 3);
 
 let isFirstLoad = true;
+let isFetchingCloud = false;
 let allCloudDataList = [];
 let filteredDataList = [];
 let currentCloudData = null;
@@ -1988,6 +1989,15 @@ function mulaiNavigasiInternal(destLat, destLng) {
   );
 }
 
+function getMiniPhoneMapTileUrl(lat, lng, zoom) {
+  const z = zoom || 15;
+  const n = Math.pow(2, z);
+  const x = Math.floor(((lng + 180) / 360) * n);
+  const latRad = (lat * Math.PI) / 180;
+  const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+  return `https://mt1.google.com/vt/lyrs=y&x=${x}&y=${y}&z=${z}`;
+}
+
 /* FUNGSI RENDER & BERSIHKAN ANIMASI PERANGKAT 3D (HANYA SAAT TITIK DIPILIH UNTUK ATTRIBUT) */
 function tampilkanAnimasiPerangkat3D(attr) {
   sembunyikanAnimasiPerangkat3D();
@@ -2009,6 +2019,7 @@ function tampilkanAnimasiPerangkat3D(attr) {
   else if (st.includes("OFFLINE")) statusColor = "#94a3b8";
 
   const isOffline = st.includes("OFFLINE");
+  const phoneMapTileUrl = getMiniPhoneMapTileUrl(lat, lng, 15);
 
   let visualAssetHtml = "";
   if (CUSTOM_3D_ASSET_URL) {
@@ -2066,6 +2077,9 @@ function tampilkanAnimasiPerangkat3D(attr) {
             <stop offset="70%" stop-color="#020617" stop-opacity="0.25"/>
             <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
           </radialGradient>
+          <clipPath id="phoneScreenClip">
+            <rect x="160.2" y="148.5" width="7.6" height="14" rx="1.1" />
+          </clipPath>
           <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
             <feGaussianBlur stdDeviation="2.2" result="blur"/>
             <feMerge>
@@ -2153,9 +2167,17 @@ function tampilkanAnimasiPerangkat3D(attr) {
           <circle cx="189" cy="129" r="10" fill="#fed7aa"/>
           <path d="M178,126 C178,116 201,116 201,126 Z" fill="url(#helmetShade)"/>
           <rect x="174" y="125" width="28" height="3.2" rx="1.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>
-          <path d="M180,152 L164,162 L172,168" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-          <polygon points="154,148 168,144 171,164 157,168" fill="#020617" stroke="#334155" stroke-width="1"/>
-          <polygon class="svg-tablet-screen" points="156,150 166,147 169,162 159,165" fill="#38bdf8" filter="url(#neonGlow)"/>
+          <path d="M180,152 L166,161 L172,166" fill="none" stroke="#475569" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Smartphone Genggam Menampilkan Live Map Aktual -->
+          <rect x="159" y="146.5" width="10" height="18" rx="2.2" fill="#020617" stroke="#334155" stroke-width="1"/>
+          <g class="svg-tablet-screen" clip-path="url(#phoneScreenClip)">
+            <rect x="160.2" y="148.5" width="7.6" height="14" fill="#14532d"/>
+            <image href="${phoneMapTileUrl}" x="158.5" y="147.5" width="11" height="16" preserveAspectRatio="xMidYMid slice"/>
+            <rect x="160.2" y="148.5" width="7.6" height="2" fill="#0f172a" opacity="0.88"/>
+            <circle cx="164" cy="155.8" r="1.3" fill="${statusColor}" stroke="#ffffff" stroke-width="0.45"/>
+            <rect x="160.2" y="160.3" width="7.6" height="2.2" fill="#ffffff" opacity="0.92"/>
+          </g>
+          <line x1="162.8" y1="147.5" x2="165.2" y2="147.5" stroke="#475569" stroke-width="0.6" stroke-linecap="round"/>
         </g>
       </svg>
     `;
@@ -2291,7 +2313,7 @@ function selectEnterpriseOption(type, value, label) {
   const listContainer = document.getElementById(`popup-list-${type}`);
   listContainer.querySelectorAll('.popup-list-item').forEach(item => {
     item.classList.remove('selected');
-    if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(`'${value}'`)) {
+    if (item.dataset.value === value) {
       item.classList.add('selected');
     }
   });
@@ -2329,7 +2351,8 @@ function formatWaktuIndo(rawDateStr) {
 }
 
 function fetchOnlineData() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || isFetchingCloud) return;
+  isFetchingCloud = true;
   const oldScript = document.getElementById('google-sheet-trigger');
   if (oldScript) oldScript.remove();
   const nocache = new Date().getTime();
@@ -2337,10 +2360,12 @@ function fetchOnlineData() {
   const script = document.createElement('script');
   script.id = 'google-sheet-trigger';
   script.src = jsonpUrl;
+  script.onerror = function() { isFetchingCloud = false; };
   document.body.appendChild(script);
 }
 
 function processCloudData(response) {
+  isFetchingCloud = false;
   const splash = document.getElementById('splash-screen');
   if (splash && isFirstLoad) {
     splash.style.opacity = '0';
@@ -2414,14 +2439,27 @@ function populasiFilterDropdown() {
   fields.forEach(field => {
     const listContainer = document.getElementById(`popup-list-${field}`);
     if (!listContainer) return;
-    
+
+    const currentSelected = document.getElementById(`select-${field}`)?.value || 'ALL';
     const uniqueVals = [...new Set(allCloudDataList.map(item => item[field]).filter(val => val && val !== "-"))].sort();
-    
-    let html = `<div class="popup-list-item selected" onclick="selectEnterpriseOption('${field}', 'ALL', 'Semua ${field.toUpperCase()}')">Semua ${field.toUpperCase()}</div>`;
+
+    listContainer.innerHTML = "";
+
+    const defaultItem = document.createElement('div');
+    defaultItem.className = 'popup-list-item' + (currentSelected === 'ALL' ? ' selected' : '');
+    defaultItem.dataset.value = 'ALL';
+    defaultItem.innerText = `Semua ${field.toUpperCase()}`;
+    defaultItem.onclick = () => selectEnterpriseOption(field, 'ALL', `Semua ${field.toUpperCase()}`);
+    listContainer.appendChild(defaultItem);
+
     uniqueVals.forEach(val => {
-      html += `<div class="popup-list-item" onclick="selectEnterpriseOption('${field}', '${val}', '${val}')">${val}</div>`;
+      const optItem = document.createElement('div');
+      optItem.className = 'popup-list-item' + (currentSelected === val ? ' selected' : '');
+      optItem.dataset.value = val;
+      optItem.innerText = val;
+      optItem.onclick = () => selectEnterpriseOption(field, val, val);
+      listContainer.appendChild(optItem);
     });
-    listContainer.innerHTML = html;
   });
 }
 
@@ -2759,16 +2797,12 @@ function setQuickStatusFilter(statusType) {
   document.getElementById('chk-aman').checked = (statusType === 'AMAN');
   document.getElementById('chk-waspada').checked = (statusType === 'WASPADA');
   document.getElementById('chk-bahaya').checked = (statusType === 'BAHAYA');
+  document.getElementById('chk-offline').checked = (statusType === 'OFFLINE');
   if (statusType === 'ONLINE') {
     document.getElementById('chk-aman').checked = true;
     document.getElementById('chk-waspada').checked = true;
     document.getElementById('chk-bahaya').checked = true;
     document.getElementById('chk-offline').checked = false;
-  } else if (statusType === 'OFFLINE') {
-    document.getElementById('chk-aman').checked = false;
-    document.getElementById('chk-waspada').checked = false;
-    document.getElementById('chk-bahaya').checked = false;
-    document.getElementById('chk-offline').checked = true;
   }
   applySmartFilter();
 }
@@ -2849,7 +2883,6 @@ function updateDashboardUI() {
     }
   });
 
-  const onlineTotal = aman + waspada + bahaya;
   const amanPct = total > 0 ? Math.round((aman / total) * 100) : 0;
   const waspadaPct = total > 0 ? Math.round((waspada / total) * 100) : 0;
   const bahayaPct = total > 0 ? Math.round((bahaya / total) * 100) : 0;
