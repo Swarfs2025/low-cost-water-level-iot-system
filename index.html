@@ -803,80 +803,173 @@ body, html {
 .grid-table th { background: #0052cc; color: #ffffff; padding: 6px 10px; text-align: left; }
 .grid-table td { padding: 6px 10px; border-top: 1px solid #e2e8f0; }
 
-/* ENTERPRISE 3D DEVICE TRANSPARENT MARKER (TAMPIL HANYA SAAT TITIK DIPILIH) */
+/* ANIMASI PERANGKAT 3D REALISTIS BERLATAR TRANSPARAN DI ATAS LIVE MAP */
+/* Tahapan: Fade-in 300ms (0%-75%), Scale Up 400ms (0%-100%), Stabilisasi 100ms (75%-100%), Total 400ms */
 .custom-3d-point-marker {
   background: transparent !important;
   border: none !important;
-  pointer-events: none !important;
 }
 .device-3d-point-stage {
   position: relative;
-  width: 215px;
-  height: 194px;
+  width: 174px;
+  height: 130px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  background: transparent;
-  perspective: 750px;
+  background: transparent !important;
+  perspective: 950px;
   transform-style: preserve-3d;
-  animation: lcwlPointPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: 50% 94%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: lcwlPointPopIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.device-3d-point-stage.is-closing {
+  animation: lcwlPointPopOut 0.26s cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 .device-3d-visual-wrap {
-  width: 215px;
-  height: 194px;
+  position: relative;
+  width: 174px;
+  height: 130px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  background: transparent;
-  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.62));
-  transform-origin: 50% 92%;
-  animation: lcwlEnterpriseParallax3D 5s ease-in-out 0.36s infinite;
+  background: transparent !important;
+  transform-style: preserve-3d;
+  transform-origin: 50% 94%;
   will-change: transform;
+  animation: lcwlStudioDepthFloat 5.2s ease-in-out 0.4s infinite;
+  filter: drop-shadow(0 10px 13px rgba(0, 0, 0, 0.62));
 }
-.device-3d-visual-wrap svg,
-.device-3d-visual-wrap img,
-.device-3d-visual-wrap video {
+.device-3d-visual-wrap img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   background: transparent !important;
+  user-select: none;
 }
+
+/* Tombol Ganti Gambar Cepat saat Marker Terpilih */
+.lcwl-change-img-chip {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 20px;
+  padding: 2px 7px;
+  font-size: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  z-index: 10;
+}
+
+/* Efek Telemetri Real-Time Menyatu dengan Gambar Perangkat (Proporsional 70%) */
+.lcwl-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lcwl-sonar-ring {
+  position: absolute;
+  left: 16px;
+  top: 53px;
+  width: 17px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--fx-color, #22c55e);
+  box-shadow: 0 0 6px var(--fx-color, #22c55e);
+  opacity: 0;
+  animation: lcwlSonarWaveDrop 1.8s ease-out infinite;
+}
+.lcwl-sonar-ring.r2 { animation-delay: 0.6s; }
+.lcwl-sonar-ring.r3 { animation-delay: 1.2s; }
+
+.lcwl-antenna-wave {
+  position: absolute;
+  left: 79px;
+  top: 22px;
+  width: 13px;
+  height: 7px;
+  border-top: 1.5px solid #38bdf8;
+  border-radius: 50% 50% 0 0;
+  box-shadow: 0 -2px 5px rgba(56, 189, 248, 0.7);
+  opacity: 0;
+  animation: lcwlAntennaEmit 1.6s ease-out infinite;
+}
+.lcwl-antenna-wave.w2 { animation-delay: 0.8s; }
+
+.lcwl-asset-picker-card {
+  pointer-events: auto;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  border: 1.5px solid var(--fx-color, #38bdf8);
+  border-radius: 12px;
+  padding: 8px 11px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  margin-bottom: 12px;
+}
+.lcwl-asset-picker-btn {
+  margin-top: 5px;
+  background: #0052cc;
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 @keyframes lcwlPointPopIn {
-  0% { opacity: 0; transform: translateY(16px) scale(0.84); }
-  100% { opacity: 1; transform: translateY(0px) scale(1); }
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, -30px) scale(0.70) rotateX(12deg) rotateY(-10deg);
+  }
+  75% {
+    /* 300ms: Fade-in selesai (opacity 1), masuk fase stabilisasi 100ms terakhir */
+    opacity: 1;
+    transform: translate3d(0, -1.5px, 4px) scale(1.02) rotateX(-1.5deg) rotateY(1.5deg);
+  }
+  100% {
+    /* 400ms: Scale Up & efek stabilisasi selesai di posisi presisi */
+    opacity: 1;
+    transform: translate3d(0, 0px, 0px) scale(1) rotateX(0deg) rotateY(0deg);
+  }
 }
-@keyframes lcwlEnterpriseParallax3D {
-  0%, 100% { transform: translateY(0px) rotateY(-5deg) rotateX(2deg); }
-  50% { transform: translateY(-4px) rotateY(5deg) rotateX(-1.5deg); }
+@keyframes lcwlPointPopOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0px, 0px) scale(1) rotateX(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 12px, -25px) scale(0.76) rotateX(12deg);
+  }
 }
-@keyframes sonarWave3D {
-  0% { opacity: 0.95; transform: translateY(0px) scaleX(0.7); }
-  100% { opacity: 0; transform: translateY(26px) scaleX(1.45); }
+@keyframes lcwlStudioDepthFloat {
+  0%, 100% { transform: translateY(0px) rotateY(-4deg) rotateX(1.5deg); }
+  50% { transform: translateY(-2px) rotateY(4deg) rotateX(-1.5deg); }
 }
-@keyframes signalPulse3D {
-  0%, 100% { opacity: 0.2; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.06); }
+@keyframes lcwlSonarWaveDrop {
+  0% { opacity: 0.95; transform: translateY(0px) scale(0.75); }
+  100% { opacity: 0; transform: translateY(20px) scale(1.65); }
 }
-@keyframes tabletGlow3D {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
+@keyframes lcwlAntennaEmit {
+  0% { opacity: 0.95; transform: translateY(3px) scale(0.7); }
+  100% { opacity: 0; transform: translateY(-6px) scale(1.6); }
 }
-@keyframes technicianInspect3D {
-  0%, 100% { transform: translate(8px, 2px) rotate(0deg); }
-  50% { transform: translate(8px, 1px) rotate(-0.8deg); }
-}
-@keyframes groundRingPulse3D {
-  0% { opacity: 0.85; transform: scale(0.88); }
-  50% { opacity: 0.4; transform: scale(1.08); }
-  100% { opacity: 0.85; transform: scale(0.88); }
-}
-.svg-sonar-1 { animation: sonarWave3D 1.8s infinite ease-out; transform-origin: 48px 113px; }
-.svg-sonar-2 { animation: sonarWave3D 1.8s infinite ease-out 0.6s; transform-origin: 48px 113px; }
-.svg-sonar-3 { animation: sonarWave3D 1.8s infinite ease-out 1.2s; transform-origin: 48px 113px; }
-.svg-ant-wave { animation: signalPulse3D 1.6s infinite ease-in-out; transform-origin: 123.5px 66px; }
-.svg-tablet-screen { animation: tabletGlow3D 2.2s infinite ease-in-out; }
-.svg-tech-group { animation: technicianInspect3D 4.5s infinite ease-in-out; transform-origin: 190px 236px; }
-.svg-ground-ring { animation: groundRingPulse3D 2.6s infinite ease-in-out; transform-origin: 136px 242px; }
 
 .custom-toast {
   position: fixed;
@@ -938,6 +1031,28 @@ body, html {
   animation: radarPulse 1.8s infinite ease-out;
   opacity: 0.4;
 }
+
+/* MARKER PETUGAS LAPANGAN (DIKURANGI ~35-40% DARI 16PX MENJADI 10PX) */
+.user-gps-radar-element {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+}
+.user-gps-radar-element::after {
+  content: '';
+  position: absolute;
+  top: -1.5px; left: -1.5px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid inherit;
+  background-color: inherit;
+  animation: radarPulse 1.8s infinite ease-out;
+  opacity: 0.4;
+}
+
 @keyframes radarPulse { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
 
 /* DASHBOARD MONITORING STYLES */
@@ -1246,6 +1361,7 @@ body, html {
 
 <input type="checkbox" id="menu-toggle">
 <label for="menu-toggle" class="drawer-backdrop"></label>
+<input type="file" id="lcwl-device-image-input" accept="image/*" style="display:none" onchange="handleDeviceImageSelected(event)">
 
 <!-- PAGE 1: MAP VIEW -->
 <div id="map-view" class="view-page active-view">
@@ -1776,8 +1892,13 @@ body, html {
 const SPREADSHEET_ID = "12YVGi7-rCuTd1n2G8ZRA5GYo79RuznWvq1m2iyPb4OQ";
 const SHEET_GID = "1499191826";
 
-// Opsional: Isi URL gambar PNG transparan atau video WebM alpha jika ingin memakai file aset 3D eksternal
-const CUSTOM_3D_ASSET_URL = "";
+// Isi dengan nama file, URL, atau string data:image/png;base64,... gambar perangkat 3D Anda agar permanen bagi semua user.
+// Jika dibiarkan kosong (""), Anda dapat memuat atau mengganti gambar langsung dari galeri HP.
+const LCWL_DEVICE_IMAGE_SRC = "";
+const STORAGE_KEY_DEVICE_IMG = "lcwl_custom_device_png_v2";
+
+let processedTransparentAssetDataUrl = null;
+let isProcessingAsset = false;
 
 var map = L.map('map', { zoomControl: false, minZoom: 3, worldCopyJump: true }).setView([0, 0], 3);
 
@@ -1809,13 +1930,177 @@ var markerGroup = L.layerGroup().addTo(map);
 
 map.createPane('selected3dPane');
 map.getPane('selected3dPane').style.zIndex = 620;
-map.getPane('selected3dPane').style.pointerEvents = 'none';
 var selected3dLayer = L.layerGroup([], { pane: 'selected3dPane' }).addTo(map);
 
 map.createPane('userGpsPane');
 map.getPane('userGpsPane').style.zIndex = 650;
 map.getPane('userGpsPane').style.pointerEvents = 'none';
 var userLocationLayer = L.layerGroup([], { pane: 'userGpsPane' }).addTo(map);
+
+/* PENGHAPUS LATAR PUTIH MURNI DI TEPI LUAR AGAR HELM PUTIH & BOKS TETAP UTUH */
+function prosesGambarTransparan(imgSrc, callback) {
+  if (!imgSrc) {
+    if (callback) callback(null);
+    return;
+  }
+  isProcessingAsset = true;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = function() {
+    try {
+      const maxW = 640;
+      const scale = img.width > maxW ? (maxW / img.width) : 1;
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      // Cek apakah gambar sudah memiliki latar belakang transparan asli
+      let sudahTransparan = false;
+      const sudut = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h * w) - 1) * 4];
+      for (let i = 0; i < sudut.length; i++) {
+        if (data[sudut[i] + 3] < 20) {
+          sudahTransparan = true;
+          break;
+        }
+      }
+
+      if (sudahTransparan) {
+        processedTransparentAssetDataUrl = imgSrc;
+        isProcessingAsset = false;
+        if (callback) callback(imgSrc);
+        return;
+      }
+
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      // Hanya mendeteksi putih murni latar belakang (RGB > 248 & netral) agar helm putih tidak tembus
+      function isPureBackgroundWhite(idx) {
+        const p = idx * 4;
+        const r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
+        if (a < 20) return true;
+        const maxVal = Math.max(r, g, b);
+        const minVal = Math.min(r, g, b);
+        return r > 248 && g > 248 && b > 248 && (maxVal - minVal) < 6;
+      }
+
+      function enqueue(x, y) {
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const idx = y * w + x;
+        if (!visited[idx] && isPureBackgroundWhite(idx)) {
+          visited[idx] = 1;
+          queue[tail++] = idx;
+        }
+      }
+
+      for (let x = 0; x < w; x++) {
+        enqueue(x, 0);
+        enqueue(x, h - 1);
+      }
+      for (let y = 0; y < h; y++) {
+        enqueue(0, y);
+        enqueue(w - 1, y);
+      }
+
+      while (head < tail) {
+        const idx = queue[head++];
+        data[idx * 4 + 3] = 0;
+        const x = idx % w;
+        const y = (idx - x) / w;
+        enqueue(x + 1, y);
+        enqueue(x - 1, y);
+        enqueue(x, y + 1);
+        enqueue(x, y - 1);
+      }
+
+      // Haluskan tepi luar sangat tipis tanpa memudarkan bagian dalam helm putih
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          if (!visited[idx] && data[idx * 4 + 3] > 0) {
+            const hasTransparentNeighbor =
+              visited[idx - 1] || visited[idx + 1] || visited[idx - w] || visited[idx + w];
+            if (hasTransparentNeighbor) {
+              const p = idx * 4;
+              const lum = (data[p] + data[p + 1] + data[p + 2]) / 3;
+              if (lum > 245) {
+                data[p + 3] = Math.max(0, Math.round((255 - lum) * 20));
+              }
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+      processedTransparentAssetDataUrl = canvas.toDataURL('image/png');
+      isProcessingAsset = false;
+      if (callback) callback(processedTransparentAssetDataUrl);
+    } catch (err) {
+      isProcessingAsset = false;
+      processedTransparentAssetDataUrl = imgSrc;
+      if (callback) callback(imgSrc);
+    }
+  };
+  img.onerror = function() {
+    isProcessingAsset = false;
+    if (callback) callback(null);
+  };
+  img.src = imgSrc;
+}
+
+function triggerPilihGambarPerangkat() {
+  const input = document.getElementById('lcwl-device-image-input');
+  if (input) {
+    input.value = "";
+    input.click();
+  }
+}
+
+function handleDeviceImageSelected(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const rawDataUrl = e.target.result;
+    showToast("Memproses gambar perangkat...");
+    prosesGambarTransparan(rawDataUrl, function(cleanPngUrl) {
+      if (cleanPngUrl) {
+        try {
+          localStorage.removeItem('lcwl_custom_device_png');
+          localStorage.setItem(STORAGE_KEY_DEVICE_IMG, cleanPngUrl);
+        } catch (storageErr) {}
+        if (currentCloudData) {
+          tampilkanAnimasiPerangkat3D(currentCloudData);
+        }
+        showToast("Gambar perangkat berhasil diperbarui!");
+      }
+    });
+  };
+  reader.readAsDataURL(file);
+}
+
+(function initPreloadDeviceImage() {
+  if (LCWL_DEVICE_IMAGE_SRC) {
+    prosesGambarTransparan(LCWL_DEVICE_IMAGE_SRC);
+    return;
+  }
+  try {
+    localStorage.removeItem('lcwl_custom_device_png');
+    const savedPng = localStorage.getItem(STORAGE_KEY_DEVICE_IMG);
+    if (savedPng) {
+      processedTransparentAssetDataUrl = savedPng;
+    }
+  } catch (e) {}
+})();
 
 map.on('click', function(e) {
   if (routingControlInstance) {
@@ -1833,9 +2118,9 @@ function renderUserLocationMarker(lat, lng, accuracy) {
 
   const userIcon = L.divIcon({
     className: 'custom-user-gps-marker',
-    html: `<div class="radar-marker-element" style="background-color: #0284c7; border-color: #ffffff;"></div>`,
-    iconSize: [16, 16],
-    iconAnchor: [8, 8]
+    html: `<div class="user-gps-radar-element" style="background-color: #0284c7; border-color: #ffffff;"></div>`,
+    iconSize: [10, 10],
+    iconAnchor: [5, 5]
   });
 
   const marker = L.marker([lat, lng], { icon: userIcon }).bindPopup("<b>Lokasi Anda</b>");
@@ -1989,18 +2274,9 @@ function mulaiNavigasiInternal(destLat, destLng) {
   );
 }
 
-function getMiniPhoneMapTileUrl(lat, lng, zoom) {
-  const z = zoom || 15;
-  const n = Math.pow(2, z);
-  const x = Math.floor(((lng + 180) / 360) * n);
-  const latRad = (lat * Math.PI) / 180;
-  const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
-  return `https://mt1.google.com/vt/lyrs=y&x=${x}&y=${y}&z=${z}`;
-}
-
-/* FUNGSI RENDER & BERSIHKAN ANIMASI PERANGKAT 3D (HANYA SAAT TITIK DIPILIH UNTUK ATTRIBUT) */
+/* FUNGSI RENDER & BERSIHKAN ANIMASI PERANGKAT (DENGAN TRANSISI 3D FADE-IN & SCALE-UP HALUS) */
 function tampilkanAnimasiPerangkat3D(attr) {
-  sembunyikanAnimasiPerangkat3D();
+  selected3dLayer.clearLayers();
 
   const panel = document.getElementById('bottom-attribute-panel');
   const mapView = document.getElementById('map-view');
@@ -2013,199 +2289,92 @@ function tampilkanAnimasiPerangkat3D(attr) {
   if (lat === null || lng === null) return;
 
   const st = (attr.status || "OFFLINE").toUpperCase();
+  const isOffline = st.includes("OFFLINE");
   let statusColor = "#22c55e";
   if (st.includes("BAHAYA")) statusColor = "#ef4444";
   else if (st.includes("WASPADA")) statusColor = "#f59e0b";
-  else if (st.includes("OFFLINE")) statusColor = "#94a3b8";
+  else if (isOffline) statusColor = "#94a3b8";
 
-  const isOffline = st.includes("OFFLINE");
-  const phoneMapTileUrl = getMiniPhoneMapTileUrl(lat, lng, 15);
+  if (!processedTransparentAssetDataUrl && LCWL_DEVICE_IMAGE_SRC && !isProcessingAsset) {
+    prosesGambarTransparan(LCWL_DEVICE_IMAGE_SRC, function() {
+      if (currentCloudData && currentCloudData.device_id === attr.device_id) {
+        tampilkanAnimasiPerangkat3D(attr);
+      }
+    });
+  }
 
-  let visualAssetHtml = "";
-  if (CUSTOM_3D_ASSET_URL) {
-    if (CUSTOM_3D_ASSET_URL.toLowerCase().endsWith('.webm')) {
-      visualAssetHtml = `<video src="${CUSTOM_3D_ASSET_URL}" autoplay loop muted playsinline></video>`;
-    } else {
-      visualAssetHtml = `<img src="${CUSTOM_3D_ASSET_URL}" alt="LCWL 2.0 3D" />`;
-    }
+  let stageHtml = "";
+  if (processedTransparentAssetDataUrl) {
+    const changeBtnHtml = !LCWL_DEVICE_IMAGE_SRC ? `
+      <button type="button" class="lcwl-change-img-chip" onclick="event.stopPropagation(); triggerPilihGambarPerangkat();">
+        <i class="fa-solid fa-rotate"></i> Ganti
+      </button>
+    ` : '';
+
+    stageHtml = `
+      <div class="device-3d-point-stage" style="--fx-color:${statusColor};">
+        ${changeBtnHtml}
+        <div class="device-3d-visual-wrap">
+          <img src="${processedTransparentAssetDataUrl}" alt="LCWL 2.0" />
+          <div class="lcwl-fx-layer">
+            ${!isOffline ? `
+              <span class="lcwl-sonar-ring"></span>
+              <span class="lcwl-sonar-ring r2"></span>
+              <span class="lcwl-sonar-ring r3"></span>
+              <span class="lcwl-antenna-wave"></span>
+              <span class="lcwl-antenna-wave w2"></span>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
   } else {
-    visualAssetHtml = `
-      <svg viewBox="0 0 280 260" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="poleMetal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#475569"/>
-            <stop offset="22%" stop-color="#cbd5e1"/>
-            <stop offset="45%" stop-color="#f8fafc"/>
-            <stop offset="75%" stop-color="#94a3b8"/>
-            <stop offset="100%" stop-color="#334155"/>
-          </linearGradient>
-          <linearGradient id="armMetal" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#94a3b8"/>
-            <stop offset="30%" stop-color="#f8fafc"/>
-            <stop offset="70%" stop-color="#cbd5e1"/>
-            <stop offset="100%" stop-color="#475569"/>
-          </linearGradient>
-          <linearGradient id="solarGlass" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0f172a"/>
-            <stop offset="35%" stop-color="#1d4ed8"/>
-            <stop offset="65%" stop-color="#2563eb"/>
-            <stop offset="100%" stop-color="#090d16"/>
-          </linearGradient>
-          <linearGradient id="solarGlint" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
-            <stop offset="50%" stop-color="#ffffff" stop-opacity="0.05"/>
-            <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="boxBody" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="55%" stop-color="#e2e8f0"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
-          </linearGradient>
-          <linearGradient id="vestOrange" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#c2410c"/>
-            <stop offset="35%" stop-color="#f97316"/>
-            <stop offset="75%" stop-color="#ea580c"/>
-            <stop offset="100%" stop-color="#9a3412"/>
-          </linearGradient>
-          <linearGradient id="helmetShade" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="65%" stop-color="#e2e8f0"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
-          </linearGradient>
-          <radialGradient id="contactShadow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#020617" stop-opacity="0.65"/>
-            <stop offset="70%" stop-color="#020617" stop-opacity="0.25"/>
-            <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
-          </radialGradient>
-          <clipPath id="phoneScreenClip">
-            <rect x="160.2" y="148.5" width="7.6" height="14" rx="1.1" />
-          </clipPath>
-          <filter id="neonGlow" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="2.2" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
-        </defs>
-
-        <ellipse cx="136" cy="245" rx="46" ry="12" fill="url(#contactShadow)"/>
-        <ellipse class="svg-ground-ring" cx="136" cy="243" rx="38" ry="10" fill="none" stroke="${statusColor}" stroke-width="1.5" stroke-dasharray="6 4"/>
-        <ellipse cx="198" cy="238" rx="26" ry="7" fill="url(#contactShadow)"/>
-
-        <polygon points="104,232 136,222 168,232 136,244" fill="#e2e8f0"/>
-        <polygon points="104,232 136,244 136,252 104,240" fill="#94a3b8"/>
-        <polygon points="168,232 136,244 136,252 168,240" fill="#475569"/>
-        <polygon points="122,231 136,226 150,231 136,236" fill="#334155"/>
-
-        <rect x="130" y="54" width="12" height="178" rx="2" fill="url(#poleMetal)"/>
-        <polygon points="124,232 130,214 130,232" fill="#64748b"/>
-        <polygon points="148,232 142,214 142,232" fill="#334155"/>
-        <rect x="130" y="91" width="12" height="6" fill="#1e293b" opacity="0.35"/>
-        <rect x="130" y="160" width="12" height="8" fill="#1e293b" opacity="0.35"/>
-
-        <g transform="translate(0, -2)">
-          <polygon points="126,56 144,50 144,62 126,68" fill="#334155"/>
-          <polygon points="100,46 148,22 172,32 124,56" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
-          <polygon points="100,46 124,56 124,59 100,49" fill="#64748b"/>
-          <polygon points="124,56 172,32 172,35 124,59" fill="#475569"/>
-          <polygon points="105,45 147,25 167,33 125,53" fill="url(#solarGlass)"/>
-          <polygon points="105,45 147,25 156,29 114,49" fill="url(#solarGlint)"/>
-          <line x1="119" y1="38" x2="139" y2="46" stroke="#60a5fa" stroke-width="0.7" opacity="0.75"/>
-          <line x1="133" y1="31" x2="153" y2="39" stroke="#60a5fa" stroke-width="0.7" opacity="0.75"/>
-          <line x1="126" y1="35" x2="146" y2="43" stroke="#93c5fd" stroke-width="0.6" opacity="0.65"/>
-          <line x1="115" y1="40" x2="157" y2="29" stroke="#38bdf8" stroke-width="0.5" opacity="0.45"/>
-        </g>
-
-        <rect x="122" y="66" width="3.5" height="18" rx="1.5" fill="#0f172a"/>
-        <circle cx="123.75" cy="65.5" r="2" fill="#38bdf8"/>
-        ${!isOffline ? `
-          <path class="svg-ant-wave" d="M117,65 Q123.75,58 130.5,65" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" filter="url(#neonGlow)"/>
-          <path class="svg-ant-wave" d="M113,61 Q123.75,51 134.5,61" fill="none" stroke="#38bdf8" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
-        ` : ''}
-
-        <rect x="44" y="84" width="98" height="7" rx="3" fill="url(#armMetal)"/>
-        <rect x="127" y="81" width="18" height="13" rx="2" fill="#334155"/>
-        <circle cx="131" cy="84" r="1.2" fill="#cbd5e1"/>
-        <circle cx="141" cy="84" r="1.2" fill="#cbd5e1"/>
-        <circle cx="131" cy="91" r="1.2" fill="#cbd5e1"/>
-        <circle cx="141" cy="91" r="1.2" fill="#cbd5e1"/>
-        <path d="M56,91 Q88,108 118,124" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
-        <rect x="42" y="89" width="12" height="16" rx="2" fill="url(#poleMetal)" stroke="#475569" stroke-width="1"/>
-        <rect x="44" y="105" width="8" height="4" rx="1" fill="#0f172a"/>
-        <line x1="45" y1="109" x2="51" y2="109" stroke="#38bdf8" stroke-width="1.5"/>
-
-        ${!isOffline ? `
-          <ellipse class="svg-sonar-1" cx="48" cy="113" rx="8.5" ry="2.6" fill="none" stroke="${statusColor}" stroke-width="2.1" filter="url(#neonGlow)"/>
-          <ellipse class="svg-sonar-2" cx="48" cy="113" rx="8.5" ry="2.6" fill="none" stroke="${statusColor}" stroke-width="1.6"/>
-          <ellipse class="svg-sonar-3" cx="48" cy="113" rx="8.5" ry="2.6" fill="none" stroke="${statusColor}" stroke-width="1.2"/>
-        ` : ''}
-
-        <rect x="112" y="116" width="32" height="44" rx="4" fill="url(#boxBody)" stroke="#475569" stroke-width="1.2"/>
-        <polygon points="144,116 151,120 151,156 144,160" fill="#64748b" stroke="#475569" stroke-width="0.8"/>
-        <rect x="110.5" y="123" width="2.5" height="5" rx="1" fill="#334155"/>
-        <rect x="110.5" y="147" width="2.5" height="5" rx="1" fill="#334155"/>
-        <text x="128" y="135" font-family="Inter, sans-serif" font-size="6.2" font-weight="800" fill="#0f172a" text-anchor="middle">LCWL</text>
-        <text x="128" y="143" font-family="Inter, sans-serif" font-size="6.2" font-weight="800" fill="#0f172a" text-anchor="middle">2.0</text>
-        <circle cx="128" cy="151" r="2.8" fill="${statusColor}" filter="${!isOffline ? 'url(#neonGlow)' : ''}"/>
-        <circle cx="127" cy="150" r="0.9" fill="#ffffff" opacity="0.8"/>
-        <rect x="120" y="160" width="4" height="3" rx="0.8" fill="#1e293b"/>
-        <rect x="129" y="160" width="4" height="3" rx="0.8" fill="#1e293b"/>
-        <path d="M122,163 Q125,172 128,163" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-        <path d="M131,163 Q134,172 137,163" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-
-        <g class="svg-tech-group" transform="translate(8, 2)">
-          <rect x="180" y="192" width="10" height="42" rx="4" fill="#475569"/>
-          <rect x="193" y="192" width="10" height="42" rx="4" fill="#334155"/>
-          <ellipse cx="183" cy="236" rx="8.5" ry="4" fill="#0f172a"/>
-          <ellipse cx="196" cy="236" rx="8.5" ry="4" fill="#020617"/>
-          <rect x="176" y="144" width="30" height="52" rx="8" fill="#475569"/>
-          <path d="M178,144 L204,144 L207,188 L175,188 Z" fill="url(#vestOrange)"/>
-          <rect x="176" y="172" width="30" height="4" fill="#fde047"/>
-          <rect x="182" y="145" width="4" height="42" fill="#fde047"/>
-          <rect x="196" y="145" width="4" height="42" fill="#fde047"/>
-          <circle cx="189" cy="129" r="10" fill="#fed7aa"/>
-          <path d="M178,126 C178,116 201,116 201,126 Z" fill="url(#helmetShade)"/>
-          <rect x="174" y="125" width="28" height="3.2" rx="1.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.6"/>
-          <path d="M180,152 L166,161 L172,166" fill="none" stroke="#475569" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Smartphone Genggam Menampilkan Live Map Aktual -->
-          <rect x="159" y="146.5" width="10" height="18" rx="2.2" fill="#020617" stroke="#334155" stroke-width="1"/>
-          <g class="svg-tablet-screen" clip-path="url(#phoneScreenClip)">
-            <rect x="160.2" y="148.5" width="7.6" height="14" fill="#14532d"/>
-            <image href="${phoneMapTileUrl}" x="158.5" y="147.5" width="11" height="16" preserveAspectRatio="xMidYMid slice"/>
-            <rect x="160.2" y="148.5" width="7.6" height="2" fill="#0f172a" opacity="0.88"/>
-            <circle cx="164" cy="155.8" r="1.3" fill="${statusColor}" stroke="#ffffff" stroke-width="0.45"/>
-            <rect x="160.2" y="160.3" width="7.6" height="2.2" fill="#ffffff" opacity="0.92"/>
-          </g>
-          <line x1="162.8" y1="147.5" x2="165.2" y2="147.5" stroke="#475569" stroke-width="0.6" stroke-linecap="round"/>
-        </g>
-      </svg>
+    stageHtml = `
+      <div class="device-3d-point-stage" style="--fx-color:${statusColor};">
+        <div class="lcwl-asset-picker-card">
+          <div style="font-size:10px; font-weight:800; color:#38bdf8;">LCWL 2.0 • ${attr.device_id}</div>
+          <div style="font-size:9px; color:#cbd5e1; margin-top:2px;">TMA: <b style="color:${statusColor};">${attr.tinggi_muka_air} cm</b></div>
+          <button type="button" class="lcwl-asset-picker-btn" onclick="event.stopPropagation(); triggerPilihGambarPerangkat();">
+            <i class="fa-solid fa-image"></i> Muat Gambar Perangkat
+          </button>
+        </div>
+      </div>
     `;
   }
 
   const point3dIcon = L.divIcon({
     className: 'custom-3d-point-marker',
-    html: `
-      <div class="device-3d-point-stage">
-        <div class="device-3d-visual-wrap">
-          ${visualAssetHtml}
-        </div>
-      </div>
-    `,
-    iconSize: [215, 194],
-    iconAnchor: [107.5, 184]
+    html: stageHtml,
+    iconSize: [174, 130],
+    iconAnchor: [95, 124]
   });
 
   const point3dMarker = L.marker([lat, lng], {
     icon: point3dIcon,
-    interactive: false
+    interactive: !LCWL_DEVICE_IMAGE_SRC
   });
 
   selected3dLayer.addLayer(point3dMarker);
 }
 
 function sembunyikanAnimasiPerangkat3D() {
-  selected3dLayer.clearLayers();
+  const activeLayers = selected3dLayer.getLayers();
+  if (activeLayers.length === 0) return;
+
+  const targetLayer = activeLayers[0];
+  const el = targetLayer.getElement ? targetLayer.getElement() : null;
+  const stageEl = el ? el.querySelector('.device-3d-point-stage') : null;
+
+  if (stageEl) {
+    stageEl.classList.add('is-closing');
+    setTimeout(() => {
+      if (selected3dLayer.hasLayer(targetLayer)) {
+        selected3dLayer.removeLayer(targetLayer);
+      }
+    }, 260);
+  } else {
+    selected3dLayer.clearLayers();
+  }
 }
 
 function tutupPanelAtribut() {
