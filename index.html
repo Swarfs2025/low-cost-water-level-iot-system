@@ -803,8 +803,7 @@ body, html {
 .grid-table th { background: #0052cc; color: #ffffff; padding: 6px 10px; text-align: left; }
 .grid-table td { padding: 6px 10px; border-top: 1px solid #e2e8f0; }
 
-/* ANIMASI PERANGKAT 3D REALISTIS BERLATAR TRANSPARAN DI ATAS LIVE MAP */
-/* Tahapan: Fade-in 300ms (0%-75%), Scale Up 400ms (0%-100%), Stabilisasi 100ms (75%-100%), Total 400ms */
+/* ANIMASI PERANGKAT 3D REALISTIS BERLATAR TRANSPARAN DI ATAS LIVE MAP (DURASI PRESISI 400ms) */
 .custom-3d-point-marker {
   background: transparent !important;
   border: none !important;
@@ -822,10 +821,10 @@ body, html {
   transform-origin: 50% 94%;
   pointer-events: none;
   will-change: transform, opacity;
-  animation: lcwlPointPopIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lcwlPointPopIn 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .device-3d-point-stage.is-closing {
-  animation: lcwlPointPopOut 0.26s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: lcwlPointPopOut 400ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 .device-3d-visual-wrap {
   position: relative;
@@ -838,7 +837,7 @@ body, html {
   transform-style: preserve-3d;
   transform-origin: 50% 94%;
   will-change: transform;
-  animation: lcwlStudioDepthFloat 5.2s ease-in-out 0.4s infinite;
+  animation: lcwlStudioDepthFloat 5.2s ease-in-out 400ms infinite;
   filter: drop-shadow(0 10px 13px rgba(0, 0, 0, 0.62));
 }
 .device-3d-visual-wrap img {
@@ -870,7 +869,7 @@ body, html {
   z-index: 10;
 }
 
-/* Efek Telemetri Real-Time Menyatu dengan Gambar Perangkat (Proporsional 70%) */
+/* Efek Telemetri Real-Time Menyatu dengan Gambar Perangkat */
 .lcwl-fx-layer {
   position: absolute;
   inset: 0;
@@ -938,12 +937,10 @@ body, html {
     transform: translate3d(0, 14px, -30px) scale(0.70) rotateX(12deg) rotateY(-10deg);
   }
   75% {
-    /* 300ms: Fade-in selesai (opacity 1), masuk fase stabilisasi 100ms terakhir */
     opacity: 1;
     transform: translate3d(0, -1.5px, 4px) scale(1.02) rotateX(-1.5deg) rotateY(1.5deg);
   }
   100% {
-    /* 400ms: Scale Up & efek stabilisasi selesai di posisi presisi */
     opacity: 1;
     transform: translate3d(0, 0px, 0px) scale(1) rotateX(0deg) rotateY(0deg);
   }
@@ -1032,7 +1029,7 @@ body, html {
   opacity: 0.4;
 }
 
-/* MARKER PETUGAS LAPANGAN (DIKURANGI ~35-40% DARI 16PX MENJADI 10PX) */
+/* MARKER PETUGAS LAPANGAN */
 .user-gps-radar-element {
   position: relative;
   width: 10px;
@@ -1894,8 +1891,11 @@ const SHEET_GID = "1499191826";
 
 // Isi dengan nama file, URL, atau string data:image/png;base64,... gambar perangkat 3D Anda agar permanen bagi semua user.
 // Jika dibiarkan kosong (""), Anda dapat memuat atau mengganti gambar langsung dari galeri HP.
-const LCWL_DEVICE_IMAGE_SRC = "";
-const STORAGE_KEY_DEVICE_IMG = "lcwl_custom_device_png_v2";
+const LCWL_DEVICE_IMAGE_SRC = "./LCWL-Device.png";";
+const STORAGE_KEY_DEVICE_IMG = "";
+
+const SELECTED_DEVICE_ZOOM = 18;
+const FALLBACK_ESTATE_ZOOM = 16;
 
 let processedTransparentAssetDataUrl = null;
 let isProcessingAsset = false;
@@ -1907,6 +1907,8 @@ let isFetchingCloud = false;
 let allCloudDataList = [];
 let filteredDataList = [];
 let currentCloudData = null;
+let previousMapView = null;
+let hasHistoryStateForPanel = false;
 
 let watchPositionId = null;
 let isTrackingActive = false;
@@ -1937,6 +1939,36 @@ map.getPane('userGpsPane').style.zIndex = 650;
 map.getPane('userGpsPane').style.pointerEvents = 'none';
 var userLocationLayer = L.layerGroup([], { pane: 'userGpsPane' }).addTo(map);
 
+/* PENYESUAIAN CAKUPAN PETA OTOMATIS (FIT BOUNDS / SINGLE ESTATE ZOOM 15-16 / FALLBACK 16) */
+function sesuaikanCakupanPetaAwal(dataList, bounds) {
+  if (!bounds || bounds.length === 0) return;
+
+  const uniqueEstates = [...new Set(
+    (dataList || [])
+      .map(d => (d.estate || "").toString().trim().toUpperCase())
+      .filter(e => e && e !== "-")
+  )];
+
+  const isSingleEstate = uniqueEstates.length <= 1;
+
+  if (bounds.length === 1) {
+    map.setView(bounds[0], FALLBACK_ESTATE_ZOOM);
+  } else if (isSingleEstate) {
+    map.fitBounds(bounds, {
+      padding: [60, 60],
+      maxZoom: FALLBACK_ESTATE_ZOOM
+    });
+    if (map.getZoom() < 15) {
+      map.setZoom(15);
+    }
+  } else {
+    map.fitBounds(bounds, {
+      padding: [55, 55],
+      maxZoom: FALLBACK_ESTATE_ZOOM
+    });
+  }
+}
+
 /* PENGHAPUS LATAR PUTIH MURNI DI TEPI LUAR AGAR HELM PUTIH & BOKS TETAP UTUH */
 function prosesGambarTransparan(imgSrc, callback) {
   if (!imgSrc) {
@@ -1962,7 +1994,6 @@ function prosesGambarTransparan(imgSrc, callback) {
       const imgData = ctx.getImageData(0, 0, w, h);
       const data = imgData.data;
 
-      // Cek apakah gambar sudah memiliki latar belakang transparan asli
       let sudahTransparan = false;
       const sudut = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h * w) - 1) * 4];
       for (let i = 0; i < sudut.length; i++) {
@@ -1983,7 +2014,6 @@ function prosesGambarTransparan(imgSrc, callback) {
       const queue = new Int32Array(w * h);
       let head = 0, tail = 0;
 
-      // Hanya mendeteksi putih murni latar belakang (RGB > 248 & netral) agar helm putih tidak tembus
       function isPureBackgroundWhite(idx) {
         const p = idx * 4;
         const r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
@@ -2022,7 +2052,6 @@ function prosesGambarTransparan(imgSrc, callback) {
         enqueue(x, y - 1);
       }
 
-      // Haluskan tepi luar sangat tipis tanpa memudarkan bagian dalam helm putih
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
           const idx = y * w + x;
@@ -2110,7 +2139,21 @@ map.on('click', function(e) {
     if (routePopup) routePopup.classList.remove('active');
     showToast("Tampilan rute disembunyikan");
   }
-  tutupPanelAtribut();
+  tutupPanelAtribut(true);
+});
+
+window.addEventListener('popstate', function() {
+  const shareModal = document.getElementById('shareModal');
+  if (shareModal && shareModal.style.display === 'flex') {
+    shareModal.style.display = 'none';
+    return;
+  }
+
+  const panel = document.getElementById('bottom-attribute-panel');
+  if (panel && panel.classList.contains('active')) {
+    hasHistoryStateForPanel = false;
+    tutupPanelAtribut(true, true);
+  }
 });
 
 function renderUserLocationMarker(lat, lng, accuracy) {
@@ -2265,7 +2308,7 @@ function mulaiNavigasiInternal(destLat, destLng) {
         }
       });
 
-      tutupPanelAtribut();
+      tutupPanelAtribut(false);
     },
     (error) => {
       showToast("Gagal mendeteksi lokasi awal: " + error.message);
@@ -2274,7 +2317,7 @@ function mulaiNavigasiInternal(destLat, destLng) {
   );
 }
 
-/* FUNGSI RENDER & BERSIHKAN ANIMASI PERANGKAT (DENGAN TRANSISI 3D FADE-IN & SCALE-UP HALUS) */
+/* FUNGSI RENDER & BERSIHKAN ANIMASI PERANGKAT (ANIMASI 3D 400ms) */
 function tampilkanAnimasiPerangkat3D(attr) {
   selected3dLayer.clearLayers();
 
@@ -2371,16 +2414,36 @@ function sembunyikanAnimasiPerangkat3D() {
       if (selected3dLayer.hasLayer(targetLayer)) {
         selected3dLayer.removeLayer(targetLayer);
       }
-    }, 260);
+    }, 400);
   } else {
     selected3dLayer.clearLayers();
   }
 }
 
-function tutupPanelAtribut() {
+function tutupPanelAtribut(kembalikanCakupan = true, dariPopState = false) {
   const panel = document.getElementById('bottom-attribute-panel');
+  const sedangTerbuka = panel && panel.classList.contains('active');
   if (panel) panel.classList.remove('active');
   sembunyikanAnimasiPerangkat3D();
+
+  if (kembalikanCakupan && sedangTerbuka && previousMapView) {
+    const viewToRestore = previousMapView;
+    previousMapView = null;
+    map.flyToBounds(viewToRestore.bounds, {
+      padding: [55, 55],
+      maxZoom: viewToRestore.zoom,
+      duration: 0.45
+    });
+  } else if (!kembalikanCakupan) {
+    previousMapView = null;
+  }
+
+  if (!dariPopState && hasHistoryStateForPanel && window.history && window.history.back) {
+    hasHistoryStateForPanel = false;
+    window.history.back();
+  } else {
+    hasHistoryStateForPanel = false;
+  }
 }
 
 function closeDrawer() {
@@ -2401,7 +2464,7 @@ function toggleSideModal(id) {
 
 function switchView(viewId, element) {
   document.querySelectorAll('.modal-side-sheet').forEach(m => m.classList.remove('active'));
-  tutupPanelAtribut();
+  tutupPanelAtribut(false);
   closeDrawer();
 
   document.querySelectorAll('.view-page').forEach(page => page.classList.remove('active-view'));
@@ -2598,7 +2661,7 @@ function processCloudData(response) {
 
   if (allCloudDataList.length > 0) {
     populasiFilterDropdown();
-    applySmartFilter();
+    applySmartFilter(true);
     updateDashboardUI();
   }
 }
@@ -2632,8 +2695,10 @@ function populasiFilterDropdown() {
   });
 }
 
-function applySmartFilter() {
-  tutupPanelAtribut();
+function applySmartFilter(isAutoRefresh = false) {
+  if (!isAutoRefresh) {
+    tutupPanelAtribut(false);
+  }
   const searchQuery = (document.getElementById('filter-search')?.value || '').toLowerCase().trim();
   const chkAman = document.getElementById('chk-aman')?.checked ?? true;
   const chkWaspada = document.getElementById('chk-waspada')?.checked ?? true;
@@ -2669,11 +2734,11 @@ function applySmartFilter() {
     return true;
   });
 
-  renderMapMarkers(filteredDataList);
+  renderMapMarkers(filteredDataList, !isAutoRefresh);
   updateCounterPills(allCloudDataList);
 }
 
-function renderMapMarkers(dataList) {
+function renderMapMarkers(dataList, shouldAdjustBounds = false) {
   markerGroup.clearLayers();
   const bounds = [];
   const markersToAdd = [];
@@ -2714,8 +2779,8 @@ function renderMapMarkers(dataList) {
     markersToAdd.forEach(m => markerGroup.addLayer(m));
   }
 
-  if (isFirstLoad && bounds.length > 0) {
-    map.fitBounds(bounds, { padding: [50, 50] });
+  if ((isFirstLoad || shouldAdjustBounds) && bounds.length > 0) {
+    sesuaikanCakupanPetaAwal(dataList, bounds);
     isFirstLoad = false;
   }
 }
@@ -2739,6 +2804,20 @@ function updateCounterPills(dataList) {
 }
 
 function bukaPanelAtribut(attr) {
+  const panel = document.getElementById('bottom-attribute-panel');
+  const panelSudahTerbuka = panel && panel.classList.contains('active');
+
+  if (!panelSudahTerbuka) {
+    previousMapView = {
+      bounds: map.getBounds(),
+      zoom: map.getZoom()
+    };
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ lcwlDevicePanel: true }, "");
+      hasHistoryStateForPanel = true;
+    }
+  }
+
   currentCloudData = attr;
   document.getElementById('panel-station-name').innerText = attr.nama_titik;
   document.getElementById('panel-station-sub').innerText = `${attr.device_id} | ${attr.estate} - Divisi ${attr.divisi} (Blok ${attr.blok})`;
@@ -2747,14 +2826,22 @@ function bukaPanelAtribut(attr) {
   tag.className = `status-tag ${attr.status.toLowerCase()}`;
   tag.innerText = attr.status;
 
-  document.getElementById('bottom-attribute-panel').classList.add('active');
+  panel.classList.add('active');
+
+  const lat = parseToValidCoord(attr.latitude, false);
+  const lng = parseToValidCoord(attr.longitude, true);
+  if (lat !== null && lng !== null) {
+    map.flyTo([lat, lng], SELECTED_DEVICE_ZOOM, {
+      animate: true,
+      duration: 0.4
+    });
+  }
+
   tampilkanAnimasiPerangkat3D(attr);
 
   const routeBtn = document.getElementById('btn-maps-route');
   if (routeBtn) {
     routeBtn.onclick = function() {
-      const lat = parseToValidCoord(attr.latitude, false);
-      const lng = parseToValidCoord(attr.longitude, true);
       if (lat !== null && lng !== null) {
         mulaiNavigasiInternal(lat, lng);
       } else {
