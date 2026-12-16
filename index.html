@@ -1864,7 +1864,7 @@ body, html {
   <div class="share-modal-content" onclick="event.stopPropagation()">
     <div class="share-modal-header">
       <h3>Bagikan Melalui</h3>
-      <button class="close-panel-btn" onclick="tutupShareModal()">×</button>
+      <button class="close-panel-btn" onclick="document.getElementById('shareModal').style.display='none'">×</button>
     </div>
     <div class="share-grid">
       <button class="share-option" onclick="shareKeWA()">
@@ -1894,13 +1894,14 @@ const SHEET_GID = "1499191826";
 const LCWL_DEVICE_IMAGE_SRC = "./LCWL-Device.png";
 const STORAGE_KEY_DEVICE_IMG = "lcwl_custom_device_png_v2";
 
-const SELECTED_DEVICE_ZOOM = 21;
+const SELECTED_DEVICE_ZOOM = 19;
 const FALLBACK_ESTATE_ZOOM = 16;
+const MAX_MAP_ZOOM = 21;
 
 let processedTransparentAssetDataUrl = null;
 let isProcessingAsset = false;
 
-var map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 21, worldCopyJump: true }).setView([0, 0], 3);
+var map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: MAX_MAP_ZOOM, worldCopyJump: true }).setView([0, 0], 3);
 
 let isFirstLoad = true;
 let isFetchingCloud = false;
@@ -1909,7 +1910,6 @@ let filteredDataList = [];
 let currentCloudData = null;
 let previousMapView = null;
 let hasHistoryStateForPanel = false;
-let hasHistoryStateForShare = false;
 
 let watchPositionId = null;
 let isTrackingActive = false;
@@ -1917,10 +1917,10 @@ let statusChartInstance = null;
 let teksDisiapkanForShare = "";
 let routingControlInstance = null;
 
-var googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, maxNativeZoom: 20, attribution: '© Google Satellite' }).addTo(map);
-var googleDefault = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 21, maxNativeZoom: 20, attribution: '© Google Streets' });
-var googleMedan = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', { maxZoom: 21, maxNativeZoom: 20, attribution: '© Google Terrain' });
-var googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 21, maxNativeZoom: 20, attribution: '© Google Hybrid' });
+var googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { attribution: '© Google Satellite', maxZoom: MAX_MAP_ZOOM }).addTo(map);
+var googleDefault = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { attribution: '© Google Streets', maxZoom: MAX_MAP_ZOOM });
+var googleMedan = L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}', { attribution: '© Google Terrain', maxZoom: MAX_MAP_ZOOM });
+var googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { attribution: '© Google Hybrid', maxZoom: MAX_MAP_ZOOM });
 
 const baseLayers = { 
   'satelit': googleSatellite, 
@@ -1953,11 +1953,11 @@ function sesuaikanCakupanPetaAwal(dataList, bounds) {
   const isSingleEstate = uniqueEstates.length <= 1;
 
   if (bounds.length === 1) {
-    map.setView(bounds[0], FALLBACK_ESTATE_ZOOM);
+    map.setView(bounds[0], Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM));
   } else if (isSingleEstate) {
     map.fitBounds(bounds, {
       padding: [60, 60],
-      maxZoom: FALLBACK_ESTATE_ZOOM
+      maxZoom: Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM)
     });
     if (map.getZoom() < 15) {
       map.setZoom(15);
@@ -1965,7 +1965,7 @@ function sesuaikanCakupanPetaAwal(dataList, bounds) {
   } else {
     map.fitBounds(bounds, {
       padding: [55, 55],
-      maxZoom: FALLBACK_ESTATE_ZOOM
+      maxZoom: Math.min(FALLBACK_ESTATE_ZOOM, MAX_MAP_ZOOM)
     });
   }
 }
@@ -2146,7 +2146,6 @@ map.on('click', function(e) {
 window.addEventListener('popstate', function() {
   const shareModal = document.getElementById('shareModal');
   if (shareModal && shareModal.style.display === 'flex') {
-    hasHistoryStateForShare = false;
     shareModal.style.display = 'none';
     return;
   }
@@ -2197,7 +2196,7 @@ function centerToUserGps() {
       const accuracy = position.coords.accuracy;
 
       renderUserLocationMarker(lat, lng, accuracy);
-      map.setView([lat, lng], 16);
+      map.setView([lat, lng], Math.min(16, MAX_MAP_ZOOM));
       showToast("Lokasi berhasil ditemukan");
     },
     (error) => {
@@ -2431,18 +2430,17 @@ function tutupPanelAtribut(kembalikanCakupan = true, dariPopState = false) {
   if (kembalikanCakupan && sedangTerbuka && previousMapView) {
     const viewToRestore = previousMapView;
     previousMapView = null;
-    if (viewToRestore.center && typeof viewToRestore.zoom === 'number') {
-      map.flyTo(viewToRestore.center, viewToRestore.zoom, {
-        animate: true,
-        duration: 0.45
-      });
-    } else if (viewToRestore.bounds) {
-      map.flyToBounds(viewToRestore.bounds, {
-        padding: [55, 55],
-        maxZoom: viewToRestore.zoom,
-        duration: 0.45
-      });
-    }
+    const cappedZoom = Math.min(viewToRestore.zoom, MAX_MAP_ZOOM);
+    map.flyToBounds(viewToRestore.bounds, {
+      padding: [55, 55],
+      maxZoom: cappedZoom,
+      duration: 0.45
+    });
+    map.once('moveend', function() {
+      if (map.getZoom() > MAX_MAP_ZOOM) {
+        map.setZoom(MAX_MAP_ZOOM);
+      }
+    });
   } else if (!kembalikanCakupan) {
     previousMapView = null;
   }
@@ -2788,8 +2786,7 @@ function renderMapMarkers(dataList, shouldAdjustBounds = false) {
     markersToAdd.forEach(m => markerGroup.addLayer(m));
   }
 
-  const panelSedangAktif = document.getElementById('bottom-attribute-panel')?.classList.contains('active');
-  if (!panelSedangAktif && (isFirstLoad || shouldAdjustBounds) && bounds.length > 0) {
+  if ((isFirstLoad || shouldAdjustBounds) && bounds.length > 0) {
     sesuaikanCakupanPetaAwal(dataList, bounds);
     isFirstLoad = false;
   }
@@ -2819,9 +2816,8 @@ function bukaPanelAtribut(attr) {
 
   if (!panelSudahTerbuka) {
     previousMapView = {
-      center: map.getCenter(),
       bounds: map.getBounds(),
-      zoom: map.getZoom()
+      zoom: Math.min(map.getZoom(), MAX_MAP_ZOOM)
     };
     if (window.history && window.history.pushState) {
       window.history.pushState({ lcwlDevicePanel: true }, "");
@@ -2842,8 +2838,8 @@ function bukaPanelAtribut(attr) {
   const lat = parseToValidCoord(attr.latitude, false);
   const lng = parseToValidCoord(attr.longitude, true);
   if (lat !== null && lng !== null) {
-    const targetMaxZoom = typeof map.getMaxZoom === 'function' ? map.getMaxZoom() : SELECTED_DEVICE_ZOOM;
-    map.flyTo([lat, lng], targetMaxZoom, {
+    const targetZoom = Math.min(SELECTED_DEVICE_ZOOM, MAX_MAP_ZOOM);
+    map.flyTo([lat, lng], targetZoom, {
       animate: true,
       duration: 0.4
     });
@@ -2956,7 +2952,6 @@ function rakitTeksShare() {
 function pushNewNavigationState() {
     if (window.history && window.history.pushState) {
         window.history.pushState({ modalOpen: true }, "");
-        hasHistoryStateForShare = true;
     }
 }
 
@@ -2967,6 +2962,7 @@ function jalankanFiturShare() {
     }
     const shareData = rakitTeksShare();
     teksDisiapkanForShare = shareData.text;
+    pushNewNavigationState();
 
     if (navigator.share) {
         navigator.share({
@@ -2976,12 +2972,10 @@ function jalankanFiturShare() {
         .then(() => console.log('Berhasil memicu Native Share Sheet.'))
         .catch((err) => {
             if (err.name !== 'AbortError') {
-                pushNewNavigationState();
                 bukaModalKustom(teksDisiapkanForShare);
             }
         });
     } else {
-        pushNewNavigationState();
         bukaModalKustom(teksDisiapkanForShare);
     }
 }
@@ -2992,17 +2986,8 @@ function bukaModalKustom(teksLengkap) {
 }
 
 function tutupShareModal(event) {
-    const shareModal = document.getElementById('shareModal');
-    if (!event || event.target === shareModal) {
-        if (shareModal && shareModal.style.display === 'flex') {
-            shareModal.style.display = "none";
-            if (hasHistoryStateForShare && window.history && window.history.back) {
-                hasHistoryStateForShare = false;
-                window.history.back();
-            } else {
-                hasHistoryStateForShare = false;
-            }
-        }
+    if (!event || event.target === document.getElementById('shareModal')) {
+        document.getElementById('shareModal').style.display = "none";
     }
 }
 
@@ -3017,7 +3002,7 @@ function shareKeWA() {
         const textEncoded = encodeURIComponent(teksDisiapkanForShare);
         window.location.href = `https://api.whatsapp.com/send?text=${textEncoded}`;
     }
-    tutupShareModal();
+    document.getElementById('shareModal').style.display = "none";
 }
 
 function shareKeTelegram() {
@@ -3031,7 +3016,7 @@ function shareKeTelegram() {
         const textEncoded = encodeURIComponent(teksDisiapkanForShare);
         window.location.href = `https://telegram.me/share/url?text=${textEncoded}`;
     }
-    tutupShareModal();
+    document.getElementById('shareModal').style.display = "none";
 }
 
 function salinTautanKeClipboard() {
@@ -3052,7 +3037,7 @@ function salinTautanKeClipboard() {
     } else {
         salinTautanManualFallback(teksDisiapkanForShare);
     }
-    tutupShareModal();
+    document.getElementById('shareModal').style.display = "none";
 }
 
 function salinTautanManualFallback(text) {
